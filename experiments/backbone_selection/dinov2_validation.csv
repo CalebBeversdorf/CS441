@@ -1,0 +1,7 @@
+model,seed,location,year,total,median_km,year_mae
+geolocal/StreetCLIP,42,3385.76,4316.18,7701.94,344.02,4.6
+geolocal/StreetCLIP,43,3341.86,4293.24,7635.1,353.93,4.71
+geolocal/StreetCLIP,44,3343.94,4314.13,7658.07,356.34,4.65
+facebook/dinov2-large,42,2559.34,3519.06,6078.4,977.84,9.53
+facebook/dinov2-large,43,2529.11,3532.09,6061.2,1034.13,9.38
+facebook/dinov2-large,44,2541.67,3532.78,6074.45,995.95,9.37

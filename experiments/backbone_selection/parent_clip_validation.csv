@@ -1,0 +1,3 @@
+model,n_samples,total_score_mean,total_score_median,loc_score_mean,loc_score_median,year_score_mean,year_score_median,dist_err_median_km,dist_err_mean_km,within_25km_pct,within_200km_pct,within_750km_pct,within_2500km_pct,year_mae,year_median_err,year_within_5_pct,year_within_10_pct,year_within_15_pct,country_acc_pct,loc_score_mean_top1,total_score_mean_top1,loc_score_mean_topk,total_score_mean_topk
+openai/clip-vit-large-patch14-336,512,7647.53,8202.33,3372.18,3995.15,4275.35,4822.23,376.99,1679.34,11.13,38.67,64.84,82.81,4.73,2.3,71.48,86.91,92.58,56.84,3496.66,7772.01,3372.18,7647.53
+geolocal/StreetCLIP,512,7701.94,8302.49,3385.76,4058.11,4316.18,4835.98,344.02,1681.93,12.3,41.21,66.21,82.42,4.6,2.21,74.02,87.11,93.36,56.25,3492.9,7809.07,3385.76,7701.94
