@@ -14,10 +14,8 @@ dependencies = [
     "accelerate>=1.0.0",
     "open-clip-torch>=2.29.0",
     "safetensors>=0.4.0",
-
     # Vector Retrieval (FAISS KNN Baseline)
     "faiss-cpu>=1.9.0",
-
     # Geospatial, Google S2 Geometry & Evaluation
     "s2sphere>=0.2.5",
     "s2cell>=1.8.0",
@@ -26,11 +24,9 @@ dependencies = [
     "shapely>=2.0.0",
     "reverse-geocoder>=1.5.1",
     "pycountry>=24.6.1",
-
     # OCR & Language Detection Extension
     "easyocr>=1.7.2",
     "lingua-language-detector>=2.0.0",
-
     # Data Collection, Processing & Scientific Computing
     "numpy>=1.26.0,<2.3.0",
     "pandas>=2.2.0",
@@ -47,7 +43,6 @@ dependencies = [
     "tqdm>=4.67.0",
     "python-dotenv>=1.0.0",
     "pyyaml>=6.0.0",
-
     # Multimodal LLM Comparison & Visualization / Notebooks
     "google-genai>=1.0.0",
     "openai>=1.60.0",
@@ -55,6 +50,7 @@ dependencies = [
     "seaborn>=0.13.0",
     "jupyter>=1.1.0",
     "ipykernel>=6.29.0",
+    "anthropic>=2.20.0",
 ]
 
 [project.optional-dependencies]
