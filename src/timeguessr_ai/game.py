@@ -96,6 +96,18 @@ class TimeguessrRound:
 
 
 @dataclass
+class ArchiveDay:
+    """Single daily challenge entry listed on TimeGuessr's archive page."""
+
+    daily_number: int
+    date: str
+    link: str
+    url: str
+    theme: str | None = None
+    is_today: bool = False
+
+
+@dataclass
 class TimeguessrGame:
     """Complete 5-round TimeGuessr game with optional all-player distribution."""
 
@@ -168,6 +180,14 @@ def _js_object_to_json(js_text: str) -> str:
             out.append(ch)
             i += 1
             continue
+
+        # Replace JS leading-dot decimals (e.g. `-.134` or `.5`) with valid JSON (`-0.134`, `0.5`)
+        if ch == "." and i + 1 < n and js_text[i + 1].isdigit():
+            prev = js_text[i - 1] if i > 0 else ""
+            if prev == "-" or prev in ":,[ \t\r\n" or i == 0:
+                out.append("0.")
+                i += 1
+                continue
 
         # Replace JS `void 0` or `undefined` with `null`
         if js_text.startswith("void 0", i) and (i == 0 or not js_text[i - 1].isalnum()):
@@ -312,10 +332,98 @@ def download_round_image(
     return img
 
 
+def _parse_archive_payload_from_html(html: str) -> dict[str, Any]:
+    """Extract the inline SvelteKit `archive:{...}` object from `/archive` HTML."""
+    match = re.search(r"\barchive\s*:\s*\{", html)
+    if not match:
+        raise ValueError("Could not find `archive` data block in TimeGuessr archive HTML.")
+    brace_start = html.index("{", match.start())
+    raw_obj = _extract_balanced_bracket(html, brace_start, "{", "}")
+    return json.loads(_js_object_to_json(raw_obj))
+
+
+def _iter_months(start_ym: str, end_ym: str) -> list[str]:
+    """Return inclusive `YYYY-MM` month strings from `start_ym` to `end_ym`."""
+    sy, sm = (int(x) for x in start_ym.split("-"))
+    ey, em = (int(x) for x in end_ym.split("-"))
+    months: list[str] = []
+    y, m = sy, sm
+    while (y, m) <= (ey, em):
+        months.append(f"{y:04d}-{m:02d}")
+        m += 1
+        if m > 12:
+            m = 1
+            y += 1
+    return months
+
+
+def fetch_archive_days(
+    session: requests.Session | None = None,
+    months: list[str] | None = None,
+    include_today: bool = False,
+    timeout: int = 20,
+) -> list[ArchiveDay]:
+    """Fetch all available daily challenge entries from https://timeguessr.com/archive.
+
+    If `months` is None, automatically discovers `[minMonth .. currentMonth]` from the
+    archive page and fetches every month in the rolling archive window.
+    """
+    sess = session or requests.Session()
+    base_url = "https://timeguessr.com"
+
+    if months is None:
+        resp = sess.get(f"{base_url}/archive", headers=DEFAULT_HEADERS, timeout=timeout)
+        resp.raise_for_status()
+        first_payload = _parse_archive_payload_from_html(resp.text)
+        min_month = str(first_payload.get("minMonth") or first_payload["month"])
+        cur_month = str(first_payload.get("currentMonth") or first_payload["month"])
+        months = _iter_months(min_month, cur_month)
+        cached_payloads = {str(first_payload["month"]): first_payload}
+    else:
+        cached_payloads = {}
+
+    seen_daily_numbers: set[int] = set()
+    days: list[ArchiveDay] = []
+    for ym in months:
+        if ym in cached_payloads:
+            payload = cached_payloads[ym]
+        else:
+            resp = sess.get(f"{base_url}/archive?month={ym}", headers=DEFAULT_HEADERS, timeout=timeout)
+            resp.raise_for_status()
+            payload = _parse_archive_payload_from_html(resp.text)
+
+        for item in payload.get("days", []) or []:
+            daily_no = int(item["dailyNumber"])
+            if daily_no in seen_daily_numbers:
+                continue
+            is_today = bool(item.get("isToday", False))
+            if is_today and not include_today:
+                continue
+            link = str(item.get("link") or "")
+            if not link:
+                continue
+            full_url = link if link.startswith("http") else f"{base_url}{link}"
+            seen_daily_numbers.add(daily_no)
+            days.append(
+                ArchiveDay(
+                    daily_number=daily_no,
+                    date=str(item.get("date") or ""),
+                    link=link,
+                    url=full_url,
+                    theme=item.get("theme"),
+                    is_today=is_today,
+                )
+            )
+
+    days.sort(key=lambda d: d.daily_number)
+    return days
+
+
 def fetch_timeguessr_game(
     url: str,
     download_images: bool = True,
     fetch_distribution: bool = True,
+    session: requests.Session | None = None,
     timeout: int = 20,
 ) -> TimeguessrGame:
     """Fetch a TimeGuessr game URL, extract all 5 rounds, download photos, and pull player stats.
@@ -325,7 +433,7 @@ def fetch_timeguessr_game(
       - Daily archive:    https://timeguessr.com/play?mode=daily&archive=...
       - Custom / play:    https://timeguessr.com/play?mode=custom&game_id=...
     """
-    sess = requests.Session()
+    sess = session or requests.Session()
     resp = sess.get(url, headers=DEFAULT_HEADERS, timeout=timeout)
     resp.raise_for_status()
 
